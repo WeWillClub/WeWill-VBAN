@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>WeWill VBAN Settings</title>
+  <style>
+    :root {
+      --bg: #0c1018;
+      --card: #141c2c;
+      --card-2: #0f1623;
+      --border: #25324b;
+      --text: #f1f5f9;
+      --muted: #8c9bb4;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+    html, body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 11px;
+      line-height: 1.35;
+      overflow-x: hidden;
+    }
+
+    body { padding: 6px 8px 8px; }
+
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2d3c5a; border-radius: 4px; }
+
+    /* Slim header (26px) */
+    .hdr {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding-bottom: 5px;
+      margin-bottom: 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .hdr-icon {
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      flex-shrink: 0;
+    }
+
+    .hdr-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      flex: 1;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #475569;
+      flex-shrink: 0;
+    }
+    .dot.active { background: var(--green); box-shadow: 0 0 6px rgba(16, 185, 129, 0.7); }
+
+    .btn-open-editor {
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 5px;
+      padding: 2px 7px;
+      font-size: 10px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      outline: none;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn-open-editor:hover { background: rgba(56, 189, 248, 0.25); }
+    .btn-open-editor:focus { outline: none; border-color: rgba(56, 189, 248, 0.65); }
+
+    /* Subtle info note (replaces amber pair warning) */
+    .info-note {
+      display: none;
+      margin-bottom: 6px;
+      padding: 4px 7px;
+      border-radius: 5px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      color: #bae6fd;
+      font-size: 9.8px;
+      line-height: 1.35;
+    }
+
+    /* Compact Tabs */
+    .tabs {
+      display: none;
+      gap: 3px;
+      margin-bottom: 6px;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px;
+    }
+    .tab-btn {
+      flex: 1;
+      text-align: center;
+      padding: 3px 4px;
+      border-radius: 4px;
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--muted);
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .tab-btn.active {
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Cards & rows */
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 7px 8px;
+      margin-bottom: 6px;
+    }
+
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      margin-bottom: 5px;
+    }
+    .row:last-child { margin-bottom: 0; }
+
+    label.lbl {
+      color: var(--muted);
+      font-size: 9.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      color: var(--text);
+      padding: 3px 6px;
+      font-size: 11px;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+    /* Segmented button groups */
+    .seg {
+      display: flex;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px;
+      gap: 1px;
+      flex: 1;
+      max-width: 210px;
+    }
+    .seg button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 4px;
+      border-radius: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .seg button.active {
+      background: var(--accent);
+      color: #09111f;
+    }
+
+    .range-wrap { display: flex; align-items: center; gap: 6px; flex: 1; max-width: 185px; }
+    input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; height: 14px; }
+    .range-val { font-size: 10.5px; font-weight: 700; min-width: 26px; text-align: right; color: var(--accent); }
+
+    /* Compact Checklist */
+    .chk-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 4px;
+    }
+    .chk-links { display: flex; gap: 6px; font-size: 10px; }
+    .chk-link { color: var(--accent); cursor: pointer; font-weight: 600; }
+    .chk-link:hover { text-decoration: underline; }
+
+    .chk-box {
+      max-height: 118px;
+      overflow-y: auto;
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 4px 5px;
+    }
+    .grp-row, .src-row {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 3px;
+      border-radius: 3px;
+      font-size: 10.5px;
+    }
+    .grp-row:hover, .src-row:hover { background: rgba(255,255,255,0.04); }
+    .grp-row { font-weight: 600; color: #e2e8f0; }
+    .grp-ro { font-weight: 700; font-size: 10px; color: var(--accent); padding: 2px 4px; }
+    .src-wrap { margin-left: 14px; padding-left: 6px; border-left: 1px dashed rgba(148,163,184,0.2); }
+    .src-row { color: var(--muted); }
+    .src-row label, .grp-row label { cursor: pointer; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    input[type="checkbox"] { width: 12px; height: 12px; accent-color: var(--accent); cursor: pointer; flex-shrink: 0; }
+
+    .tip { font-size: 9.5px; color: var(--muted); margin-top: 3px; }
+    .mini-switch { display: flex; align-items: center; gap: 5px; cursor: pointer; font-size: 10.5px; color: var(--text); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+
+  <div class="hdr">
+    <div class="hdr-icon" id="actionIcon">🎛</div>
+    <div class="hdr-title" id="actionTitle">WeWill VBAN</div>
+    <div class="dot" id="statusDot" title="Connecting to WeWill VBAN..."></div>
+    <button class="btn-open-editor" id="openFullEditorBtn" title="Open full settings editor with live preview in browser">↗ Full Editor</button>
+  </div>
+
+  <!-- Subtle sync info note -->
+  <div class="info-note" id="linkInfoNote"></div>
+
+  <!-- Tabs for dense actions -->
+  <div class="tabs" id="piTabs"></div>
+
+  <!-- Group Single Select -->
+  <div class="card hidden" id="groupSection">
+    <div class="chk-bar">
+      <label class="lbl" for="groupSelect">Mixer Group</label>
+      <span class="chk-link" onclick="requestSourcesFromPlugin()">↻ Refresh</span>
+    </div>
+    <select id="groupSelect"><option value="">(Loading...)</option></select>
+  </div>
+
+  <!-- Capture Active Mode -->
+  <div class="card hidden" id="captureActiveSection">
+    <div class="row">
+      <label class="lbl">Mode</label>
+      <div class="seg" id="segCaptureModePi">
+        <button data-val="focusToggle">Per-Window</button>
+        <button data-val="latchToggle">Latch Toggle</button>
+      </div>
+    </div>
+    <div class="tip" id="captureModeTipPi">Focus a window &amp; press to add/remove it from the group above.</div>
+  </div>
+
+  <!-- Source Single Select -->
+  <div class="card hidden" id="sourceSection">
+    <div class="chk-bar">
+      <label class="lbl" for="sourceSelect">Audio Source</label>
+      <span class="chk-link" onclick="requestSourcesFromPlugin()">↻ Refresh</span>
+    </div>
+    <select id="sourceSelect"><option value="">(Loading...)</option></select>
+  </div>
+
+  <!-- Mute Toggle Custom Title -->
+  <div class="card hidden" id="muteToggleSection">
+    <div class="row">
+      <label class="lbl" for="customTitleInput">Title</label>
+      <input type="text" id="customTitleInput" placeholder="Auto (selected name)" style="max-width:200px;" />
+    </div>
+  </div>
+
+  <!-- Navigator Mode -->
+  <div class="card hidden" id="navigatorSection">
+    <div class="row">
+      <label class="lbl" for="navModeSelect">Mode</label>
+      <select id="navModeSelect" style="max-width:205px;">
+        <option value="tree">Tree (Groups ▸ Sources)</option>
+        <option value="groups">Groups Only</option>
+        <option value="sources">Sources Only</option>
+      </select>
+    </div>
+    <div class="tip" id="navModeTip"></div>
+  </div>
+
+  <!-- Navigator Gestures (compact) -->
+  <div class="card hidden" id="navGesturesSection">
+    <div class="row">
+      <label class="lbl">1× Click</label>
+      <select id="piNavSingle" style="max-width:195px;">
+        <option value="enterExit">Open / Close Folder</option>
+        <option value="openVolumeOverlay">Volume &amp; Mute View</option>
+        <option value="toggleMute">Mute / Unmute</option>
+        <option value="nextItem">Next Item</option>
+        <option value="prevItem">Previous Item</option>
+        <option value="backToRoot">Back to Root</option>
+        <option value="masterMute">Master Mute All</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl">2× Click</label>
+      <select id="piNavDouble" style="max-width:195px;">
+        <option value="openVolumeOverlay">Volume &amp; Mute View</option>
+        <option value="enterExit">Open / Close Folder</option>
+        <option value="toggleMute">Mute / Unmute</option>
+        <option value="nextItem">Next Item</option>
+        <option value="prevItem">Previous Item</option>
+        <option value="backToRoot">Back to Root</option>
+        <option value="masterMute">Master Mute All</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl">3× Click</label>
+      <select id="piNavTriple" style="max-width:195px;">
+        <option value="none">None</option>
+        <option value="openVolumeOverlay">Volume &amp; Mute View</option>
+        <option value="enterExit">Open / Close Folder</option>
+        <option value="toggleMute">Mute / Unmute</option>
+        <option value="nextItem">Next Item</option>
+        <option value="prevItem">Previous Item</option>
+        <option value="backToRoot">Back to Root</option>
+        <option value="masterMute">Master Mute All</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl">Scroll</label>
+      <select id="piNavScroll" style="max-width:195px;">
+        <option value="navigate">Browse Items</option>
+        <option value="volume">Adjust Volume</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+    <div class="row" id="piNavEmptyFolderRow">
+      <label class="lbl">Empty Dir</label>
+      <select id="piNavEmptyFolder" style="max-width:195px;">
+        <option value="none">Do Nothing</option>
+        <option value="edit">Open Volume Edit</option>
+        <option value="mute">Mute / Unmute</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- MultiMeter Layout Section -->
+  <div class="card hidden" id="mmLayoutSection">
+    <div class="row">
+      <label class="lbl">Orient</label>
+      <div class="seg" id="segOrientation">
+        <button data-val="horizontal">Horizontal</button>
+        <button data-val="vertical">Vertical</button>
+      </div>
+    </div>
+    <div class="row">
+      <label class="lbl">Density</label>
+      <div class="seg" id="segLayoutMode">
+        <button data-val="auto">Auto</button>
+        <button data-val="spacious">Stacked</button>
+        <button data-val="compact">Compact</button>
+      </div>
+    </div>
+    <div class="row">
+      <label class="lbl">Align</label>
+      <div class="seg" id="segTextAlign">
+        <button data-val="left">Left</button>
+        <button data-val="center">Center</button>
+        <button data-val="right">Right</button>
+      </div>
+    </div>
+    <div class="row">
+      <label class="lbl">Labels</label>
+      <div class="seg" id="segTruncate">
+        <button data-val="firstChar" title="First letter (Microphone → M)">M</button>
+        <button data-val="threeDot" title="3 chars + dot (Microphone → Mic.)">Mic.</button>
+        <button data-val="fourDot" title="4 chars + dot (Microphone → Micr.)">Micr.</button>
+        <button data-val="fourCut" title="4 chars (Microphone → Micr)">Micr</button>
+      </div>
+    </div>
+    <div class="row">
+      <label class="lbl">Font Size</label>
+      <div class="range-wrap">
+        <input type="range" id="piFontScale" min="75" max="160" step="5" value="100">
+        <span class="range-val" id="piFontScaleVal">100%</span>
+      </div>
+    </div>
+    <div class="row" style="margin-top:4px;">
+      <label class="mini-switch" title="Display each item's current volume % (auto-hides on compact rows if narrow)"><input type="checkbox" id="chkShowVolPct"> Show Volume %</label>
+    </div>
+    <div class="hidden" id="piVolPctRow" style="margin-top:4px;">
+      <div class="row">
+        <label class="lbl">Vol Pos</label>
+        <select id="piVolPctPos">
+          <option value="opposite">Opposite Label</option>
+          <option value="left">Left Edge</option>
+          <option value="right">Right Edge</option>
+          <option value="beforeName">Before Name</option>
+          <option value="afterName">After Name</option>
+          <option value="barRight">Right of Bar</option>
+        </select>
+      </div>
+      <div class="row">
+        <label class="lbl">Vol Size</label>
+        <div class="range-wrap">
+          <input type="range" id="piVolFontScale" min="70" max="160" step="5" value="100">
+          <span class="range-val" id="piVolFontScaleVal">100%</span>
+        </div>
+      </div>
+    </div>
+    <div class="row" style="margin-top:4px;">
+      <label class="mini-switch" title="Shows the exact dBFS ceiling of each fader on the bar"><input type="checkbox" id="chkVolumeTick" checked> Show fader ceiling marker</label>
+    </div>
+  </div>
+
+  <!-- MultiMeter Key Action Section -->
+  <div class="card hidden" id="mmKeyActionSection">
+    <div class="row">
+      <label class="lbl">On Click</label>
+      <div class="seg" id="segKeyClick">
+        <button data-val="muteSelected">Selected</button>
+        <button data-val="muteSpecific">Specific</button>
+        <button data-val="muteMaster">Master</button>
+      </div>
+    </div>
+    <div class="hidden" id="specificTargetRow" style="margin-top:5px;">
+      <div class="chk-bar">
+        <label class="lbl">Targets to Mute</label>
+        <span style="font-size:9.5px;color:var(--muted);" id="specificCountBadge">0 selected</span>
+      </div>
+      <div class="chk-box" id="specificTargetsBox" style="max-height:95px;"></div>
+    </div>
+  </div>
+
+  <!-- MultiMeter Knob Action Section -->
+  <div class="card hidden" id="mmKnobActionSection">
+    <div class="row">
+      <label class="lbl">1× Click</label>
+      <select id="piMmSingle" style="max-width:195px;">
+        <option value="toggleMute">Mute / Unmute</option>
+        <option value="toggleEdit">Volume Edit Mode</option>
+        <option value="enterSubfolder">Enter / Exit Subfolder</option>
+        <option value="nextItem">Next Item</option>
+        <option value="prevItem">Previous Item</option>
+        <option value="backToRoot">Back to Root</option>
+        <option value="masterMute">Master Mute All</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl">2× Click</label>
+      <select id="piMmDouble" style="max-width:195px;">
+        <option value="toggleEdit">Volume Edit Mode</option>
+        <option value="enterSubfolder">Enter / Exit Subfolder</option>
+        <option value="toggleMute">Mute / Unmute</option>
+        <option value="nextItem">Next Item</option>
+        <option value="prevItem">Previous Item</option>
+        <option value="backToRoot">Back to Root</option>
+        <option value="masterMute">Master Mute All</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl">3× Click</label>
+      <select id="piMmTriple" style="max-width:195px;">
+        <option value="none">None</option>
+        <option value="enterSubfolder">Enter / Exit Subfolder</option>
+        <option value="toggleEdit">Volume Edit Mode</option>
+        <option value="toggleMute">Mute / Unmute</option>
+        <option value="nextItem">Next Item</option>
+        <option value="prevItem">Previous Item</option>
+        <option value="backToRoot">Back to Root</option>
+        <option value="masterMute">Master Mute All</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl">Scroll</label>
+      <select id="piMmScroll" style="max-width:195px;">
+        <option value="navigate">Browse Arrow</option>
+        <option value="volume">Adjust Volume</option>
+        <option value="none">None</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl">Empty Dir</label>
+      <select id="piMmEmptyFolder" style="max-width:195px;">
+        <option value="none">Do Nothing</option>
+        <option value="edit">Volume Edit Mode</option>
+        <option value="mute">Mute / Unmute</option>
+      </select>
+    </div>
+    <div class="row">
+      <label class="lbl">On Source</label>
+      <select id="piMmSourceFallback" style="max-width:195px;">
+        <option value="none">Do Nothing</option>
+        <option value="edit">Volume Edit Mode</option>
+        <option value="mute">Mute / Unmute</option>
+      </select>
+    </div>
+    <div class="row" id="mmTimeoutRow">
+      <label class="lbl">Timeout</label>
+      <div class="range-wrap">
+        <input type="range" id="mmTimeoutRange" min="1" max="10" step="1" value="5">
+        <span class="range-val" id="mmTimeoutVal">5s</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Selector Timeout -->
+  <div class="card hidden" id="selectorSection">
+    <div class="row">
+      <label class="lbl">Timeout</label>
+      <div class="range-wrap">
+        <input type="range" id="timeoutRange" min="1" max="10" step="1" value="5">
+        <span class="range-val" id="timeoutVal">5s</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Checklist Tree -->
+  <div class="card hidden" id="checklistSection">
+    <div class="chk-bar">
+      <label class="lbl" id="checklistTitle">Items</label>
+      <div class="chk-links">
+        <span class="chk-link" onclick="selectAllCheckboxes(true)">All</span>
+        <span style="color:var(--border);">|</span>
+        <span class="chk-link" onclick="selectAllCheckboxes(false)">Clear</span>
+        <span style="color:var(--border);">|</span>
+        <span class="chk-link" onclick="requestSourcesFromPlugin()" title="Refresh">↻</span>
+      </div>
+    </div>
+    <div class="chk-box" id="checklistContainer">
+      <div style="color:var(--muted); font-size:10px; padding:4px;">Loading...</div>
+    </div>
+    <div class="tip" id="checklistTip">Tip: Use ↗ Full Editor to reorder bars with live preview.</div>
+  </div>
+
+  <!-- Volume Step -->
+  <div class="card hidden" id="volStepSection">
+    <div class="row">
+      <label class="lbl">Vol Step</label>
+      <div class="range-wrap">
+        <input type="range" id="volumeStep" min="1" max="10" step="1" value="2">
+        <span class="range-val" id="volumeStepVal">2%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Companion Info -->
+  <div class="card hidden" id="companionSection">
+    <div class="row hidden" id="companionKeyRow" style="margin-bottom:5px;">
+      <label class="lbl">Key Click</label>
+      <div class="seg" id="segCompanionKeyPi">
+        <button data-val="toggleMute">Mute</button>
+        <button data-val="toggleBrowserEdit">Edit Nav</button>
+        <button data-val="displayOnly">View Only</button>
+      </div>
+    </div>
+    <div class="tip" style="margin-top:0; font-size:10px;">
+      Shows live status &amp; volume of the item focused by <strong>Navigator (1: Browser)</strong>.
+    </div>
+  </div>
+
+  <script src="property_inspector.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+# Rust build outputs & packaging artifacts
+/target/
+dist/
+out/
+bin/
+obj/
+publish/
+
+# Logs, backups, and debug symbols
+*.log
+*.bak
+*.pdb
+*.tmp
+
+# Editor / OS files
+.vs/
+.vscode/
+*.user
+*.suo
+*.cache
+Thumbs.db
+.DS_Store
+Desktop.ini

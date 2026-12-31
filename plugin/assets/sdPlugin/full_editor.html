@@ -1,0 +1,877 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WeWill VBAN — Stream Deck Action Editor</title>
+  <style>
+    :root {
+      --bg: #0b0f17;
+      --surface: #121926;
+      --surface-2: #0e1420;
+      --surface-hover: #1a2436;
+      --border: #222f46;
+      --border-soft: rgba(148, 163, 184, 0.12);
+      --text: #f3f6fb;
+      --muted: #8b9bb4;
+      --accent: #38bdf8;
+      --accent-soft: rgba(56, 189, 248, 0.14);
+      --green: #10b981;
+      --amber: #f59e0b;
+      --red: #ef4444;
+      --radius: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scrollbar-gutter: stable; }
+
+    body {
+      background: radial-gradient(circle at 20% -10%, rgba(56, 189, 248, 0.08), transparent 45%),
+                  radial-gradient(circle at 85% 0%, rgba(16, 185, 129, 0.05), transparent 40%),
+                  var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 13px;
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #26344d; border-radius: 99px; }
+
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 24px;
+      background: rgba(11, 15, 23, 0.86);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border-soft);
+    }
+
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: linear-gradient(135deg, #0284c7, #38bdf8);
+      display: grid;
+      place-items: center;
+      font-size: 17px;
+      box-shadow: 0 6px 20px rgba(56, 189, 248, 0.2);
+    }
+    .brand-title { font-size: 15px; font-weight: 700; letter-spacing: -0.2px; }
+    .brand-sub { font-size: 11px; color: var(--muted); }
+
+    .topbar-right { display: flex; align-items: center; gap: 10px; }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 10px;
+      border-radius: 99px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--muted);
+    }
+    .pill .dot { width: 7px; height: 7px; border-radius: 50%; background: #475569; }
+    .pill.online .dot { background: var(--green); box-shadow: 0 0 8px rgba(16, 185, 129, 0.65); }
+    .pill.online { color: #d1fae5; border-color: rgba(16, 185, 129, 0.3); }
+    .pill.saved { color: var(--accent); border-color: rgba(56, 189, 248, 0.3); opacity: 0; transition: opacity 0.2s; }
+    .pill.saved.show { opacity: 1; }
+
+    .layout {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 18px 24px 28px;
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 20px;
+      align-items: start;
+    }
+
+    /* Single-tab Action Switcher Strip */
+    .switcher-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 24px 0;
+    }
+    .switcher-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .switcher-bar {
+      display: flex;
+      gap: 10px;
+      overflow-x: auto;
+      align-items: flex-end;
+      padding: 4px 2px 10px;
+    }
+    .sw-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      padding: 7px 8px 8px;
+      border-radius: 12px;
+      background: rgba(56, 189, 248, 0.05);
+      border: 1px dashed rgba(56, 189, 248, 0.36);
+      flex-shrink: 0;
+    }
+    .sw-group-lbl {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      color: var(--accent);
+      padding-left: 2px;
+    }
+    .sw-group-items {
+      display: flex;
+      gap: 7px;
+      align-items: center;
+    }
+    .link-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      background: rgba(56, 189, 248, 0.08);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: #bae6fd;
+      font-size: 12px;
+      line-height: 1.45;
+    }
+    .sw-item {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background 0.12s, border-color 0.12s, transform 0.1s;
+    }
+    .sw-item:hover { background: var(--surface-hover); border-color: #364a6e; }
+    .sw-item.active {
+      background: rgba(56, 189, 248, 0.11);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.25);
+    }
+    .sw-thumb {
+      display: block;
+      height: 36px;
+      width: auto;
+      max-width: 60px;
+      object-fit: contain;
+      border-radius: 6px;
+      background: #070a10;
+      border: 1px solid #253248;
+      flex-shrink: 0;
+    }
+    .sw-meta { display: flex; flex-direction: column; gap: 2px; min-width: 68px; }
+    .sw-name { font-size: 11.5px; font-weight: 700; color: var(--text); white-space: nowrap; }
+    .sw-sub { font-size: 9.5px; color: var(--muted); white-space: nowrap; text-transform: uppercase; letter-spacing: 0.4px; }
+
+    @media (max-width: 860px) {
+      .layout { grid-template-columns: 1fr; }
+      .preview-sticky { position: static !important; }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border-soft);
+      border-radius: var(--radius);
+      padding: 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.22);
+    }
+
+    .card-hdr {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--muted);
+    }
+
+    /* Live Preview Stage */
+    .preview-sticky { position: sticky; top: 82px; }
+    .preview-stage {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 250px;
+      border-radius: 10px;
+      background: repeating-radial-gradient(circle at 0 0, #0c121e 0, #0c121e 12px, #0a0f19 12px, #0a0f19 24px);
+      border: 1px solid var(--border);
+      padding: 20px;
+    }
+    .preview-frame {
+      padding: 10px;
+      border-radius: 16px;
+      background: #070a10;
+      border: 1px solid #263248;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255,255,255,0.06);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      max-width: 100%;
+      overflow: hidden;
+    }
+    #previewImg {
+      display: block;
+      border-radius: 10px;
+      max-width: 100%;
+      height: auto;
+      object-fit: contain;
+      image-rendering: auto;
+    }
+    .zoom-row {
+      display: flex;
+      gap: 6px;
+      margin-top: 12px;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+    }
+    .sim-row {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+      margin-top: 12px;
+    }
+    .btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s;
+    }
+    .btn:hover { background: var(--surface-hover); border-color: #364a6e; }
+    .btn-accent {
+      background: var(--accent-soft);
+      border-color: rgba(56, 189, 248, 0.35);
+      color: var(--accent);
+    }
+    .btn-accent:hover { background: rgba(56, 189, 248, 0.24); }
+    .btn-xs { padding: 3px 8px; font-size: 10.5px; }
+    .btn.active { background: var(--accent); color: #09111f; border-color: var(--accent); }
+
+    /* Form Controls */
+    .field { margin-bottom: 14px; }
+    .field:last-child { margin-bottom: 0; }
+    .field-lbl {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: #dbe4f2;
+      margin-bottom: 6px;
+    }
+    .field-hint { font-size: 11px; color: var(--muted); font-weight: 400; }
+
+    select, input[type="text"] {
+      width: 100%;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--text);
+      padding: 8px 10px;
+      font-size: 12.5px;
+      outline: none;
+    }
+    select:focus, input[type="text"]:focus { border-color: var(--accent); }
+
+    .seg {
+      display: flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .seg button {
+      flex: 1;
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 8px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.12s, color 0.12s;
+    }
+    .seg button:hover { color: var(--text); }
+    .seg button.active { background: var(--accent); color: #07111e; }
+    .seg-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    @media (max-width: 600px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    .toggle-row input { width: 15px; height: 15px; accent-color: var(--accent); cursor: pointer; }
+
+    .range-line { display: flex; align-items: center; gap: 10px; }
+    .range-line input[type="range"] { flex: 1; accent-color: var(--accent); cursor: pointer; }
+    .range-badge {
+      min-width: 40px;
+      text-align: center;
+      padding: 3px 6px;
+      border-radius: 6px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    /* Ordered chips (Drag & Drop) */
+    .order-list {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-bottom: 12px;
+    }
+    .order-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      cursor: grab;
+    }
+    .order-item.dragging { opacity: 0.45; border-color: var(--accent); }
+    .order-item .idx { font-size: 11px; color: var(--muted); width: 18px; }
+    .order-item .tag {
+      font-size: 9.5px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      text-transform: uppercase;
+      background: rgba(56, 189, 248, 0.14);
+      color: var(--accent);
+    }
+    .order-item .tag.src { background: rgba(16, 185, 129, 0.14); color: var(--green); }
+    .order-item .name { flex: 1; font-weight: 600; font-size: 12.5px; }
+    .order-actions { display: flex; gap: 4px; }
+
+    /* Live Checklist Tree with dBFS Meter */
+    .tree {
+      max-height: 360px;
+      overflow-y: auto;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px;
+    }
+    .tree-group { margin-bottom: 8px; }
+    .tree-group:last-child { margin-bottom: 0; }
+    .tree-row {
+      display: grid;
+      grid-template-columns: 18px minmax(110px, 1fr) 90px 40px 26px;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 8px;
+      border-radius: 7px;
+      transition: background 0.1s;
+    }
+    .tree-row:hover { background: rgba(255, 255, 255, 0.04); }
+    .tree-row.group-row { font-weight: 600; color: #f8fafc; }
+    .tree-row.source-row { color: #cbd5e1; margin-left: 18px; border-left: 1px dashed rgba(148,163,184,0.2); padding-left: 10px; }
+    .tree-row label { cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .tree-row input[type="checkbox"] { width: 14px; height: 14px; accent-color: var(--accent); cursor: pointer; }
+
+    .vu {
+      height: 6px;
+      border-radius: 99px;
+      background: #1b2538;
+      overflow: hidden;
+      position: relative;
+    }
+    .vu-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981 0%, #10b981 66%, #f59e0b 67%, #f59e0b 84%, #ef4444 85%, #ef4444 100%);
+      background-size: 90px 100%;
+      transition: width 0.07s linear;
+    }
+    .pct { font-size: 11px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+    .mute-dot {
+      font-size: 10px;
+      font-weight: 700;
+      text-align: center;
+      color: var(--red);
+      background: rgba(239,68,68,0.14);
+      border-radius: 4px;
+      padding: 1px 0;
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon" id="hdrIcon">📊</div>
+      <div>
+        <div class="brand-title" id="hdrTitle">Stream Deck Action Editor</div>
+        <div class="brand-sub" id="hdrSub">WeWill VBAN · Real-time loopback editor</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="pill saved" id="savedPill">✓ Saved</div>
+      <div class="pill" id="ctrlPill">KEYPAD</div>
+      <div class="pill" id="connPill"><span class="dot"></span><span id="connText">Connecting</span></div>
+    </div>
+  </header>
+
+  <section class="switcher-wrap" id="switcherWrap">
+    <div class="switcher-hdr">
+      <span class="card-title">Active Stream Deck Controls</span>
+      <span class="field-hint" id="switcherCount">Switch directly without leaving this tab</span>
+    </div>
+    <div class="switcher-bar" id="switcherBar"></div>
+  </section>
+
+  <main class="layout">
+    <!-- Left: Live Hardware Preview -->
+    <section class="preview-sticky">
+      <div class="card">
+        <div class="card-hdr">
+          <span class="card-title">Live Device Preview</span>
+          <div style="display:flex; gap:4px;">
+            <button class="btn btn-xs" data-zoom="1">1×</button>
+            <button class="btn btn-xs active" data-zoom="2">2×</button>
+            <button class="btn btn-xs" data-zoom="3">3×</button>
+          </div>
+        </div>
+        <div class="preview-stage">
+          <div class="preview-frame">
+            <img id="previewImg" alt="Live preview" />
+          </div>
+        </div>
+        <div class="sim-row" id="simRow">
+          <button class="btn btn-xs" id="simPrevBtn">▲ Scroll Prev</button>
+          <button class="btn btn-accent btn-xs" id="simClickBtn">1× Click</button>
+          <button class="btn btn-xs" id="simDblBtn">2× Click</button>
+          <button class="btn btn-xs" id="simTplBtn">3× Click</button>
+          <button class="btn btn-xs" id="simNextBtn">▼ Scroll Next</button>
+        </div>
+        <div class="field-hint" style="margin-top:10px;" id="previewHint">
+          Preview renders identically to StreamDock / Elgato hardware.
+        </div>
+      </div>
+    </section>
+
+    <!-- Right: Controls -->
+    <section>
+      <div class="link-banner" id="feLinkBanner"></div>
+      <!-- Single Target Selector (Group / Source actions) -->
+      <div class="card hidden" id="singleGroupCard">
+        <div class="card-hdr"><span class="card-title">Target Mixer Group</span></div>
+        <select id="singleGroupSelect"></select>
+      </div>
+
+      <!-- Capture Active Window Audio Mode -->
+      <div class="card hidden" id="captureActiveCard">
+        <div class="card-hdr"><span class="card-title">Capture Mode</span></div>
+        <div class="field">
+          <div class="seg" id="segCaptureMode">
+            <button data-val="focusToggle">Per-Window Toggle</button>
+            <button data-val="latchToggle">Single-Slot Latch</button>
+          </div>
+        </div>
+        <div class="field-hint" id="captureModeHint">
+          <strong>Per-Window Toggle:</strong> Press while focused on a game/app to add its audio to the target group. Press again while focused on that same window to remove it.
+        </div>
+      </div>
+
+      <div class="card hidden" id="singleSourceCard">
+        <div class="card-hdr"><span class="card-title">Target Audio Source</span></div>
+        <select id="singleSourceSelect"></select>
+      </div>
+
+      <!-- Navigator Mode -->
+      <div class="card hidden" id="navCard">
+        <div class="card-hdr"><span class="card-title">Navigator Mode</span></div>
+        <div class="field">
+          <div class="seg" id="segNavMode">
+            <button data-val="tree">Tree Hierarchy</button>
+            <button data-val="groups">Groups Only</button>
+            <button data-val="sources">Sources Only</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigator Gesture Mapping -->
+      <div class="card hidden" id="navGesturesCard">
+        <div class="card-hdr"><span class="card-title">Knob Gestures &amp; Inline Volume</span></div>
+        <div class="grid-2">
+          <div class="field">
+            <div class="field-lbl">Single Click (1×)</div>
+            <select id="navSingleClickSel">
+              <option value="enterExit">Open / Close Folder</option>
+              <option value="openVolumeOverlay">Toggle Volume &amp; Mute View</option>
+              <option value="toggleMute">Mute / Unmute Focused</option>
+              <option value="nextItem">Next Item</option>
+              <option value="prevItem">Previous Item</option>
+              <option value="backToRoot">Back to Root Groups</option>
+              <option value="masterMute">Master Mute All</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-lbl">Double Click (2×)</div>
+            <select id="navDoubleClickSel">
+              <option value="openVolumeOverlay">Toggle Volume &amp; Mute View</option>
+              <option value="enterExit">Open / Close Folder</option>
+              <option value="toggleMute">Mute / Unmute Focused</option>
+              <option value="nextItem">Next Item</option>
+              <option value="prevItem">Previous Item</option>
+              <option value="backToRoot">Back to Root Groups</option>
+              <option value="masterMute">Master Mute All</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <div class="field-lbl">Triple Click (3×)</div>
+            <select id="navTripleClickSel">
+              <option value="none">None</option>
+              <option value="openVolumeOverlay">Toggle Volume &amp; Mute View</option>
+              <option value="enterExit">Open / Close Folder</option>
+              <option value="toggleMute">Mute / Unmute Focused</option>
+              <option value="nextItem">Next Item</option>
+              <option value="prevItem">Previous Item</option>
+              <option value="backToRoot">Back to Root Groups</option>
+              <option value="masterMute">Master Mute All</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-lbl">Scroll / Rotate</div>
+            <select id="navScrollActionSel">
+              <option value="navigate">Browse / Navigate Items</option>
+              <option value="volume">Adjust Focused Volume</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+        </div>
+        <div class="field" id="navEmptyFolderField">
+          <div class="field-lbl">If Folder Is Empty <span class="field-hint">Tree mode only</span></div>
+          <select id="navEmptyFolderSel">
+            <option value="none">Do Nothing</option>
+            <option value="edit">Open Volume Edit View</option>
+            <option value="mute">Mute / Unmute Folder</option>
+          </select>
+        </div>
+        <div class="grid-2">
+          <div class="field">
+            <div class="field-lbl">Inline Vol Auto-Exit <span class="field-hint">0 = manual</span></div>
+            <div class="range-line">
+              <input type="range" id="navTimeoutRange" min="0" max="15" step="1" value="0" />
+              <span class="range-badge" id="navTimeoutVal">Off</span>
+            </div>
+          </div>
+          <div class="field">
+            <div class="field-lbl">Volume Step Per Tick</div>
+            <div class="range-line">
+              <input type="range" id="navVolStepRange" min="1" max="10" step="1" value="2" />
+              <span class="range-badge" id="navVolStepVal">2%</span>
+            </div>
+          </div>
+        </div>
+        <div class="field-hint">Tip: If both Double &amp; Triple Click are set to <strong>None</strong>, Single Click fires with 0ms delay.</div>
+      </div>
+
+      <!-- Companion Keypad Behavior -->
+      <div class="card hidden" id="companionKeyCard">
+        <div class="card-hdr"><span class="card-title">Display Button Click Behavior</span></div>
+        <div class="field">
+          <div class="seg" id="segCompanionKey">
+            <button data-val="toggleMute">Mute Focused</button>
+            <button data-val="toggleBrowserEdit">Toggle Browser Edit</button>
+            <button data-val="displayOnly">Display Only</button>
+          </div>
+        </div>
+        <div class="field-hint">In <strong>Toggle Browser Edit</strong> mode: press this button to make the Browser knob adjust volume (and click knob to mute/unmute). Press this button again to return to browsing.</div>
+      </div>
+
+      <!-- Custom Title -->
+      <div class="card hidden" id="customTitleCard">
+        <div class="card-hdr"><span class="card-title">Display Title</span></div>
+        <input type="text" id="customTitleInput" placeholder="Leave blank for automatic name" />
+      </div>
+
+      <!-- Layout & Typography (Multi Meter) -->
+      <div class="card hidden" id="layoutCard">
+        <div class="card-hdr"><span class="card-title">Layout &amp; Typography</span></div>
+
+        <div class="grid-2">
+          <div class="field">
+            <div class="field-lbl">Orientation</div>
+            <div class="seg" id="segOrientation">
+              <button data-val="horizontal">Horizontal</button>
+              <button data-val="vertical">Vertical (OBS)</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-lbl">Density Mode</div>
+            <div class="seg" id="segLayoutMode">
+              <button data-val="auto">Auto</button>
+              <button data-val="spacious">Stacked</button>
+              <button data-val="compact">Compact</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="field">
+            <div class="field-lbl">Label Alignment</div>
+            <div class="seg" id="segTextAlign">
+              <button data-val="left">Left</button>
+              <button data-val="center">Center</button>
+              <button data-val="right">Right</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <div class="field-lbl">Compact Label Format <span class="field-hint">Microphone example</span></div>
+            <div class="seg" id="segTruncate">
+              <button data-val="firstChar" title="First letter: Microphone → M">M</button>
+              <button data-val="threeDot" title="3 chars + dot: Microphone → Mic.">Mic.</button>
+              <button data-val="fourDot" title="4 chars + dot: Microphone → Micr.">Micr.</button>
+              <button data-val="fourCut" title="4 chars: Microphone → Micr">Micr</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <div class="field-lbl">Label Font Size <span class="field-hint">Scale up when displaying fewer items</span></div>
+          <div class="range-line">
+            <input type="range" id="fontScaleRange" min="75" max="160" step="5" value="100" />
+            <span class="range-badge" id="fontScaleVal">100%</span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="toggle-row">
+            <div>
+              <div style="font-weight:600;">Show Volume %</div>
+              <div class="field-hint">Displays each item's current volume level in Stacked &amp; Compact modes (auto-hides on compact rows if too narrow).</div>
+            </div>
+            <input type="checkbox" id="chkShowVolPct" />
+          </label>
+        </div>
+
+        <div class="hidden" id="volPctOptionsWrap" style="padding:10px 12px;margin-bottom:14px;border-radius:10px;background:rgba(56,189,248,0.05);border:1px solid rgba(56,189,248,0.18);">
+          <div class="field">
+            <div class="field-lbl">Volume % Position <span class="field-hint">Opposite flips automatically with Label Alignment</span></div>
+            <div class="seg seg-grid-3" id="segVolPctPos">
+              <button data-val="opposite" title="Opposite side of the name (flips with Label Alignment; bar right in Compact)">Opposite</button>
+              <button data-val="left" title="Pinned to the left edge of the box">Left Edge</button>
+              <button data-val="right" title="Pinned to the right edge of the box">Right Edge</button>
+              <button data-val="beforeName" title="Right before the item name (e.g. 80% mic)">Before Name</button>
+              <button data-val="afterName" title="Right after the item name (e.g. mic 80%)">After Name</button>
+              <button data-val="barRight" title="Right beside the volume meter bar">Bar Right</button>
+            </div>
+          </div>
+
+          <div class="field" style="margin-bottom:0;">
+            <div class="field-lbl">Volume % Font Size</div>
+            <div class="range-line">
+              <input type="range" id="volFontScaleRange" min="70" max="160" step="5" value="100" />
+              <span class="range-badge" id="volFontScaleVal">100%</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field">
+          <label class="toggle-row">
+            <div>
+              <div style="font-weight:600;">Show fader ceiling marker</div>
+              <div class="field-hint">Marks the exact dBFS ceiling of each fader so the live meter stays aligned with its marker.</div>
+            </div>
+            <input type="checkbox" id="chkVolumeTick" checked />
+          </label>
+        </div>
+      </div>
+
+      <!-- Action / Click Behavior Card -->
+      <div class="card hidden" id="keyActionCard">
+        <div class="card-hdr"><span class="card-title">Button Click Behavior</span></div>
+        <div class="field">
+          <div class="seg" id="segKeyClick">
+            <button data-val="muteSelected">Mute Displayed Bars</button>
+            <button data-val="muteSpecific">Mute Specific Items</button>
+            <button data-val="muteMaster">Master Mute All</button>
+          </div>
+        </div>
+        <div class="field hidden" id="specificTargetField">
+          <div class="field-lbl">
+            <span>Specific Targets to Mute</span>
+            <span class="field-hint" id="specificTargetCount">0 selected</span>
+          </div>
+          <div class="tree" id="specificTargetsTree" style="max-height:200px;"></div>
+        </div>
+      </div>
+
+      <div class="card hidden" id="knobActionCard">
+        <div class="card-hdr"><span class="card-title">Knob Interaction</span></div>
+        <div id="mmGesturesWrap" class="hidden">
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-lbl">Single Click (1×)</div>
+              <select id="mmSingleClickSel">
+                <option value="toggleMute">Mute / Unmute Selected</option>
+                <option value="toggleEdit">Toggle Volume Edit Mode</option>
+                <option value="enterSubfolder">Enter / Exit Subfolder (Group)</option>
+                <option value="nextItem">Next Item</option>
+                <option value="prevItem">Previous Item</option>
+                <option value="backToRoot">Back to Root</option>
+                <option value="masterMute">Master Mute All</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-lbl">Double Click (2×)</div>
+              <select id="mmDoubleClickSel">
+                <option value="toggleEdit">Toggle Volume Edit Mode</option>
+                <option value="enterSubfolder">Enter / Exit Subfolder (Group)</option>
+                <option value="toggleMute">Mute / Unmute Selected</option>
+                <option value="nextItem">Next Item</option>
+                <option value="prevItem">Previous Item</option>
+                <option value="backToRoot">Back to Root</option>
+                <option value="masterMute">Master Mute All</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-lbl">Triple Click (3×)</div>
+              <select id="mmTripleClickSel">
+                <option value="none">None</option>
+                <option value="enterSubfolder">Enter / Exit Subfolder (Group)</option>
+                <option value="toggleEdit">Toggle Volume Edit Mode</option>
+                <option value="toggleMute">Mute / Unmute Selected</option>
+                <option value="nextItem">Next Item</option>
+                <option value="prevItem">Previous Item</option>
+                <option value="backToRoot">Back to Root</option>
+                <option value="masterMute">Master Mute All</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-lbl">Scroll / Rotate</div>
+              <select id="mmScrollActionSel">
+                <option value="navigate">Browse / Move Green Arrow</option>
+                <option value="volume">Adjust Selected Volume</option>
+                <option value="none">None</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid-2">
+            <div class="field">
+              <div class="field-lbl">If Folder Is Empty</div>
+              <select id="mmEmptyFolderSel">
+                <option value="none">Do Nothing</option>
+                <option value="edit">Open Volume Edit Mode</option>
+                <option value="mute">Mute / Unmute Folder</option>
+              </select>
+            </div>
+            <div class="field">
+              <div class="field-lbl">If Root Item Is a Source</div>
+              <select id="mmSourceFallbackSel">
+                <option value="none">Do Nothing</option>
+                <option value="edit">Open Volume Edit Mode</option>
+                <option value="mute">Mute / Unmute Source</option>
+              </select>
+            </div>
+          </div>
+          <div class="field-hint" style="margin-bottom:12px;">Subfolder mode only enters if the selected bar is a Group containing sources. Otherwise the fallback action above runs.</div>
+        </div>
+        <div class="grid-2">
+          <div class="field" id="timeoutField">
+            <div class="field-lbl">Auto-Exit Edit Timeout</div>
+            <div class="range-line">
+              <input type="range" id="timeoutRange" min="1" max="10" step="1" value="5" />
+              <span class="range-badge" id="timeoutVal">5s</span>
+            </div>
+          </div>
+          <div class="field" id="volStepField">
+            <div class="field-lbl">Volume Step Per Tick</div>
+            <div class="range-line">
+              <input type="range" id="volStepRange" min="1" max="10" step="1" value="2" />
+              <span class="range-badge" id="volStepVal">2%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Items & Order Card -->
+      <div class="card hidden" id="itemsCard">
+        <div class="card-hdr">
+          <span class="card-title" id="itemsCardTitle">Selected Audio Sources &amp; Groups</span>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-xs" id="btnSelectGroups">All Groups</button>
+            <button class="btn btn-xs" id="btnSelectSources">All Sources</button>
+            <button class="btn btn-xs" id="btnClearAll">Clear</button>
+          </div>
+        </div>
+
+        <div id="orderSection" class="hidden">
+          <div class="field-lbl">
+            <span>Bar Display Order</span>
+            <span class="field-hint">Drag items or use ↑ ↓</span>
+          </div>
+          <div class="order-list" id="orderList"></div>
+        </div>
+
+        <div class="field">
+          <input type="text" id="searchInput" placeholder="Search groups or sources..." />
+        </div>
+
+        <div class="tree" id="treeContainer"></div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/full_editor.js"></script>
+</body>
+</html>

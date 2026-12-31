@@ -1,0 +1,74 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Unit & Integration Tests
+        run: cargo test --workspace --no-fail-fast
+
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          echo "C:\Program Files (x86)\Inno Setup 6" | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+
+      - name: Extract version from tag
+        id: ver
+        shell: pwsh
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $version = $tag.TrimStart("v")
+          echo "tag=$tag" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+          echo "version=$version" | Out-File -FilePath $env:GITHUB_OUTPUT -Encoding utf8 -Append
+
+      - name: Package Pure-Rust Release Assets
+        shell: pwsh
+        run: |
+          .\scripts\package-release.ps1 -Version "${{ steps.ver.outputs.version }}"
+
+      - name: Create GitHub Release & Upload Assets
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.ver.outputs.tag }}
+          name: WeWill VBAN ${{ steps.ver.outputs.tag }}
+          generate_release_notes: false
+          body: |
+            ## WeWill VBAN ${{ steps.ver.outputs.tag }} — Pure Rust Edition
+
+            Ultra-lightweight **100% pure Rust** Windows audio router, VBAN UDP sender, and Stream Deck / StreamDock companion plugin — zero `.NET` runtime required.
+
+            - **Desktop App (`WeWillVBAN.exe`):** ~8.6 MB native binary • ~0.15–0.3% idle tray CPU • ~12–16 MB tray RAM
+            - **Stream Deck / StreamDock Plugin (`WeWillVbanPlugin.exe`):** ~2.9 MB native binary • ~0.07% CPU • ~12 MB RAM
+            - **UI & Controls:** Native Windows accent color + Dark/Light/System theme, bilingual EN/FA interface (strictly LTR layout), crisp `Segoe UI Semibold` buttons & badges, click-to-copy IP pill, and live `VBAN / Sys / Free` bandwidth pill with clickable breakdown card.
+
+            ## Downloads
+            - **`WeWillVBAN-Setup-${{ steps.ver.outputs.tag }}.exe`** — Per-user installer (no admin required, installs to `<chosen>\WeWill\wewill-vban`, auto-detects Stream Deck / StreamDock plugin folder or asks for a custom path).
+            - **`WeWillVBAN-Portable-${{ steps.ver.outputs.tag }}.zip`** — Portable build (includes `plugin\` folder, ready to run).
+            - **`com.wewill.vban.streamDeckPlugin`** — Standalone plugin package for Elgato Stream Deck & HotSpot / Redragon StreamDock.
+            - **`SHA256SUMS.txt`** — SHA-256 checksums for verifying downloads.
+
+            > **Tip:** To hear or record streamed audio on the receiving PC (or `127.0.0.1`), install a VBAN receiver such as **OBS Studio (`obs-vban`)**, **Voicemeeter**, or **VB-Audio VBAN Receptor**. See [README.md](https://github.com/WeWillClub/WeWill-VBAN/blob/main/README.md) / [README.fa.md](https://github.com/WeWillClub/WeWill-VBAN/blob/main/README.fa.md).
+          files: |
+            dist/WeWillVBAN-Setup-${{ steps.ver.outputs.tag }}.exe
+            dist/WeWillVBAN-Portable-${{ steps.ver.outputs.tag }}.zip
+            dist/com.wewill.vban.streamDeckPlugin
+            dist/SHA256SUMS.txt

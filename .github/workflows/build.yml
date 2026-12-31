@@ -1,0 +1,32 @@
+name: CI Build
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build:
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Rust (stable)
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Unit & Integration Tests
+        run: cargo test --workspace --no-fail-fast
+
+      - name: Build Release Binaries (App + Plugin)
+        run: cargo build --release --workspace
+
+      - name: Validate Plugin JS Syntax
+        run: |
+          node --check plugin\assets\sdPlugin\full_editor.js
+          node --check plugin\assets\sdPlugin\property_inspector.js

@@ -1,0 +1,151 @@
+{
+  "Actions": [
+    {
+      "Icon": "images/source.png",
+      "Name": "Mute Toggle",
+      "States": [
+        {
+          "Image": "images/source.png",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [ "Keypad", "Knob" ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Press to mute or unmute selected audio sources or groups",
+      "UUID": "com.wewill.vban.mutetoggle",
+      "PropertyInspectorPath": "property_inspector.html"
+    },
+    {
+      "Icon": "images/navigator.png",
+      "Name": "Navigator Pair (1: Browser)",
+      "States": [
+        {
+          "Image": "images/navigator.png",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [ "Knob" ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "[Pair 1/2] Rotate to browse groups/sources. Place on same page with Companion (2: Volume & Mute).",
+      "UUID": "com.wewill.vban.navigator",
+      "PropertyInspectorPath": "property_inspector.html"
+    },
+    {
+      "Icon": "images/companion.png",
+      "Name": "Navigator Pair (2: Volume & Mute)",
+      "States": [
+        {
+          "Image": "images/companion.png",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [ "Knob", "Keypad" ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "[Pair 2/2] Knob or Key showing whatever item Navigator (1: Browser) has focused. Key can mute or toggle Edit Mode on the Browser knob.",
+      "UUID": "com.wewill.vban.companion",
+      "PropertyInspectorPath": "property_inspector.html"
+    },
+    {
+      "Icon": "images/navigator.png",
+      "Name": "Smart Selector & Edit Knob",
+      "States": [
+        {
+          "Image": "images/navigator.png",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [ "Knob" ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Rotate to select, click to enter volume edit mode with auto-timeout (1-10s)",
+      "UUID": "com.wewill.vban.selector",
+      "PropertyInspectorPath": "property_inspector.html"
+    },
+    {
+      "Icon": "images/master.png",
+      "Name": "Master Mute All",
+      "States": [
+        {
+          "Image": "images/master.png",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [ "Keypad", "Knob" ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Instantly mute or unmute all audio mixer groups",
+      "UUID": "com.wewill.vban.master",
+      "PropertyInspectorPath": "property_inspector.html"
+    },
+    {
+      "Icon": "images/multimeter_key.png",
+      "Name": "Multi Volume Meter (Key)",
+      "States": [
+        {
+          "Image": "images/multimeter_key.png",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [ "Keypad" ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Compact OBS-style live volume bars for multiple sources/groups. Click mutes selected group, specific item, or master.",
+      "UUID": "com.wewill.vban.multimeter.key",
+      "PropertyInspectorPath": "property_inspector.html"
+    },
+    {
+      "Icon": "images/multimeter_knob.png",
+      "Name": "Multi Volume Meter (Knob)",
+      "States": [
+        {
+          "Image": "images/multimeter_knob.png",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [ "Knob" ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Compact OBS-style live volume bars for knobs. Rotate to scroll, click to mute/unmute, optional double-click to edit volume.",
+      "UUID": "com.wewill.vban.multimeter.knob",
+      "PropertyInspectorPath": "property_inspector.html"
+    },
+    {
+      "Icon": "images/capture_active.png",
+      "Name": "Capture Active Window Audio",
+      "States": [
+        {
+          "Image": "images/capture_active.png",
+          "Title": "",
+          "ShowTitle": false
+        }
+      ],
+      "Controllers": [ "Keypad" ],
+      "SupportedInMultiActions": false,
+      "Tooltip": "Capture audio of the currently focused window into a chosen group. Supports per-window toggle or single-slot latch toggle.",
+      "UUID": "com.wewill.vban.captureactive",
+      "PropertyInspectorPath": "property_inspector.html"
+    }
+  ],
+  "SDKVersion": 1,
+  "Author": "WeWill",
+  "Category": "WeWill VBAN",
+  "CategoryIcon": "images/category.png",
+  "CodePath": "WeWillVbanPlugin.exe",
+  "CodePathWin": "WeWillVbanPlugin.exe",
+  "Description": "Professional Stream Deck & HotSpot StreamDock integration for WeWill VBAN audio router.",
+  "Icon": "images/plugin.png",
+  "Name": "WeWill VBAN",
+  "Version": "1.0.0",
+  "OS": [
+    {
+      "Platform": "windows",
+      "MinimumVersion": "10"
+    }
+  ],
+  "Software": {
+    "MinimumVersion": "2.9"
+  }
+}
